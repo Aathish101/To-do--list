@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>React Todo App with Alarm</title>
+    <style>
+        :root {
+            --primary-color: #4a90e2;
+            --secondary-color: #f5f7fa;
+            --text-color: #333;
+            --border-color: #ddd;
+            --danger-color: #d9534f;
+            --success-color: #5cb85c;
+            --light-text: #fff;
+            --font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            --border-radius: 8px;
+        }
+        body {
+            font-family: var(--font-family);
+            margin: 0;
+            background-color: var(--secondary-color);
+            color: var(--text-color);
+            line-height: 1.6;
+        }
+        #root {
+            max-width: 800px;
+            margin: 2rem auto;
+            padding: 1rem;
+        }
+        .card {
+            background: #fff;
+            border-radius: var(--border-radius);
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 1rem;
+        }
+        .btn {
+            display: inline-block;
+            padding: 0.75rem 1.25rem;
+            border-radius: var(--border-radius);
+            border: none;
+            cursor: pointer;
+            font-size: 1rem;
+            text-decoration: none;
+            color: var(--light-text);
+            background-color: var(--primary-color);
+            transition: background-color 0.2s;
+        }
+        .btn:hover, .btn:focus { 
+            background-color: #357abd; 
+            outline: 2px solid #4a90e2;
+            outline-offset: 2px;
+        }
+        .btn-danger { background-color: var(--danger-color); }
+        .btn-danger:hover { background-color: #c9302c; }
+        .btn-secondary { background-color: #777; }
+        .btn-secondary:hover { background-color: #666; }
+        .form-group { margin-bottom: 1rem; }
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: bold;
+        }
+        .form-group input, .form-group textarea {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius);
+            box-sizing: border-box;
+        }
+        h1, h2, h3 { color: var(--primary-color); }
+
+        .navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #fff;
+            padding: 0.5rem 1.5rem;
+            border-radius: var(--border-radius);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 2rem;
+        }
+        .navbar-brand { font-size: 1.5rem; font-weight: bold; color: var(--primary-color); }
+        .navbar-links button {
+            background: none;
+            border: none;
+            color: var(--primary-color);
+            cursor: pointer;
+            padding: 0.5rem 1rem;
+            font-size: 1rem;
+            border-radius: var(--border-radius);
+        }
+        .navbar-links button:hover { background-color: var(--secondary-color); }
+
+        .task-list { list-style: none; padding: 0; }
+        .task-item {
+            display: flex;
+            align-items: center;
+            padding: 1rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .task-item.completed .task-details { text-decoration: line-through; color: #888; }
+        .task-checkbox { margin-right: 1rem; transform: scale(1.2); }
+        .task-details { flex-grow: 1; }
+        .task-actions button { margin-left: 0.5rem; }
+
+        .login-container { max-width: 400px; margin: 4rem auto; text-align: center; }
+        .login-container .card { padding: 2rem; }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background: white;
+            padding: 2rem;
+            border-radius: var(--border-radius);
+            text-align: center;
+            width: 90%;
+            max-width: 400px;
+        }
+        .spinner-overlay {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(255, 255, 255, 0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .spinner {
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border-left-color: var(--primary-color);
+            animation: spin 1s ease infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <!-- React + Babel -->
+    <script src="https://unpkg.com/react@17/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@17/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <script type="text/babel">
+        const { useState, useEffect, Fragment } = React;
+
+        const api = {
+            login: (email, password) => new Promise((res, rej) => {
+                setTimeout(() => {
+                    if (email && password) {
+                        const name = email.split('@')[0];
+                        const user = { email, name: name.charAt(0).toUpperCase() + name.slice(1) };
+                        localStorage.setItem('authToken', 'token');
+                        localStorage.setItem('user', JSON.stringify(user));
+                        if (!localStorage.getItem('tasks')) {
+                            localStorage.setItem('tasks', JSON.stringify([]));
+                        }
+                        res({ user });
+                    } else rej(new Error('Enter valid email and password.'));
+                }, 500);
+            }),
+            logout: () => {
+                localStorage.removeItem('authToken');
+                localStorage.removeItem('user');
+            },
+            getTasks: () => new Promise(res => {
+                setTimeout(() => res(JSON.parse(localStorage.getItem('tasks') || '[]')), 300);
+            }),
+            addTask: (taskData) => new Promise(res => {
+                setTimeout(() => {
+                    const tasks = JSON.parse(localStorage.getItem('tasks') || '[]');
+                    const newTask = { ...taskData, id: Date.now(), completed: false, alerted: false };
+                    localStorage.setItem('tasks', JSON.stringify([...tasks, newTask]));
+                    res(newTask);
+                }, 300);
+            }),
+            updateTask: (taskId, updates) => new Promise(res => {
+                setTimeout(() => {
+                    let tasks = JSON.parse(localStorage.getItem('tasks') || '[]');
+                    tasks = tasks.map(t => t.id === taskId ? { ...t, ...updates } : t);
+                    localStorage.setItem('tasks', JSON.stringify(tasks));
+                    res(tasks.find(t => t.id === taskId));
+                }, 300);
+            }),
+            deleteTask: (id) => new Promise(res => {
+                setTimeout(() => {
+                    let tasks = JSON.parse(localStorage.getItem('tasks') || '[]');
+                    tasks = tasks.filter(t => t.id !== id);
+                    localStorage.setItem('tasks', JSON.stringify(tasks));
+                    res({ success: true });
+                }, 300);
+            })
+        };
+
+        const Spinner = () => <div className="spinner-overlay"><div className="spinner"></div></div>;
+
+        function LoginPage({ onLogin }) {
+            const [email, setEmail] = useState('');
+            const [password, setPassword] = useState('');
+            const [error, setError] = useState('');
+            const [loading, setLoading] = useState(false);
+
+            const handleSubmit = (e) => {
+                e.preventDefault();
+                setLoading(true);
+                api.login(email, password)
+                    .then(onLogin)
+                    .catch(err => setError(err.message))
+                    .finally(() => setLoading(false));
+            };
+
+            return (
+                <div className="login-container">
+                    <div className="card">
+                        <h1>Login</h1>
+                        {loading && <Spinner />}
+                        <p>Enter any email and password to continue.</p>
+                        <form onSubmit={handleSubmit}>
+                            <div className="form-group">
+                                <label>Email</label>
+                                <input type="email" value={email} onChange={e => setEmail(e.target.value)} required />
+                            </div>
+                            <div className="form-group">
+                                <label>Password</label>
+                                <input type="password" value={password} onChange={e => setPassword(e.target.value)} required />
+                            </div>
+                            {error && <p style={{ color: 'var(--danger-color)' }}>{error}</p>}
+                            <button className="btn" type="submit">Login</button>
+                        </form>
+                    </div>
+                </div>
+            );
+        }
+
+        const Navbar = ({ user, onNavigate, onLogout }) => (
+            <nav className="navbar">
+                <div className="navbar-brand">TodoApp</div>
+                <div className="navbar-links">
+                    <button onClick={() => onNavigate('home')}>Home</button>
+                    <button onClick={() => onNavigate('add')}>Add Task</button>
+                    <button onClick={() => onNavigate('incomplete')}>Incomplete</button>
+                    <button onClick={() => onNavigate('completed')}>Completed</button>
+                    <button onClick={() => onNavigate('settings')}>Settings</button>
+                </div>
+                <div>
+                    <span>{user.name}</span>
+                    <button onClick={onLogout} className="btn btn-secondary" style={{ marginLeft: '1rem' }}>Logout</button>
+                </div>
+            </nav>
+        );
+
+        function TaskForm({ onSubmit, onCancel, initialData = {} }) {
+            const [title, setTitle] = useState(initialData.title || '');
+            const [description, setDescription] = useState(initialData.description || '');
+            const [dueDate, setDueDate] = useState(initialData.due_date || '');
+            const [dueTime, setDueTime] = useState(initialData.due_time || '');
+            const isEditing = !!initialData.id;
+
+            const handleSubmit = (e) => {
+                e.preventDefault();
+                onSubmit({ title, description, due_date: dueDate, due_time: dueTime });
+            };
+
+            return (
+                <div className="card">
+                    <h2>{isEditing ? 'Edit Task' : 'Add New Task'}</h2>
+                    <form onSubmit={handleSubmit}>
+                        <div className="form-group">
+                            <label>Title</label>
+                            <input type="text" value={title} onChange={e => setTitle(e.target.value)} required />
+                        </div>
+                        <div className="form-group">
+                            <label>Description</label>
+                            <textarea rows="3" value={description} onChange={e => setDescription(e.target.value)} />
+                        </div>
+                        <div className="form-group">
+                            <label>Due Date</label>
+                            <input type="date" value={dueDate} onChange={e => setDueDate(e.target.value)} />
+                        </div>
+                        <div className="form-group">
+                            <label>Due Time</label>
+                            <input type="time" value={dueTime} onChange={e => setDueTime(e.target.value)} />
+                        </div>
+                        <button type="submit" className="btn">{isEditing ? 'Update Task' : 'Add Task'}</button>
+                        <button type="button" className="btn btn-secondary" onClick={onCancel} style={{ marginLeft: '1rem' }}>Cancel</button>
+                    </form>
+                </div>
+            );
+        }
+
+        const TaskList = ({ title, tasks, onToggleComplete, onEdit, onDelete }) => (
+            <div className="card">
+                <h2>{title}</h2>
+                {tasks.length === 0 ? (
+                    <p style={{ textAlign: 'center', color: '#888' }}>No tasks to show.</p>
+                ) : (
+                    <ul className="task-list">
+                        {tasks.map(task => (
+                            <li key={task.id} className={`task-item ${task.completed ? 'completed' : ''}`}>
+                                <input type="checkbox" className="task-checkbox"
+                                    checked={task.completed}
+                                    onChange={() => onToggleComplete(task.id, !task.completed)} />
+                                <div className="task-details">
+                                    <h3>{task.title}</h3>
+                                    {task.description && <p>{task.description}</p>}
+                                    {task.due_date && (
+                                        <p><small>Due: {task.due_date} {task.due_time}</small></p>
+                                    )}
+                                </div>
+                                <div className="task-actions">
+                                    <button className="btn btn-secondary" onClick={() => onEdit(task)}>Edit</button>
+                                    <button className="btn btn-danger" onClick={() => onDelete(task)}>Delete</button>
+                                </div>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+            </div>
+        );
+
+        const DeleteModal = ({ task, onConfirm, onCancel }) => task ? (
+            <div className="modal-overlay">
+                <div className="modal-content">
+                    <h2>Confirm Delete</h2>
+                    <p>Delete task: <strong>{task.title}</strong>?</p>
+                    <button className="btn btn-danger" onClick={() => onConfirm(task.id)}>Yes</button>
+                    <button className="btn btn-secondary" onClick={onCancel} style={{ marginLeft: '1rem' }}>Cancel</button>
+                </div>
+            </div>
+        ) : null;
+
+        function SettingsPage({ user }) {
+            return (
+                <div className="card">
+                    <h2>Settings</h2>
+                    <p><strong>Name:</strong> {user.name}</p>
+                    <p><strong>Email:</strong> {user.email}</p>
+                </div>
+            );
+        }
+
+        function App() {
+            const [user, setUser] = useState(JSON.parse(localStorage.getItem('user')));
+            const [tasks, setTasks] = useState([]);
+            const [page, setPage] = useState('home');
+            const [currentTask, setCurrentTask] = useState(null);
+            const [loading, setLoading] = useState(true);
+
+            // Request notification permission
+            useEffect(() => {
+                if (Notification.permission !== "granted") {
+                    Notification.requestPermission();
+                }
+            }, []);
+
+            useEffect(() => {
+                if (user) {
+                    api.getTasks().then(setTasks).finally(() => setLoading(false));
+                } else setLoading(false);
+            }, [user]);
+
+            // 🔔 Alarm checker
+            useEffect(() => {
+                if (!user || tasks.length === 0) return;
+                const checkAlarms = () => {
+                    const now = new Date();
+                    tasks.forEach(task => {
+                        if (task.due_date && task.due_time && !task.completed && !task.alerted) {
+                            const taskTime = new Date(`${task.due_date}T${task.due_time}`);
+                            if (Math.abs(taskTime - now) < 60000) {
+                                if (Notification.permission === "granted") {
+                                    new Notification("Task Reminder", {
+                                        body: `"${task.title}" is due now!`,
+                                        icon: "https://cdn-icons-png.flaticon.com/512/2097/2097631.png"
+                                    });
+                                } else {
+                                    alert(`🔔 Reminder: "${task.title}" is due now!`);
+                                }
+                                task.alerted = true;
+                                localStorage.setItem('tasks', JSON.stringify(tasks));
+                            }
+                        }
+                    });
+                };
+                const interval = setInterval(checkAlarms, 60000);
+                return () => clearInterval(interval);
+            }, [tasks, user]);
+
+            const handleLogin = ({ user }) => { setUser(user); setPage('home'); };
+            const handleLogout = () => { api.logout(); setUser(null); setTasks([]); };
+            const handleNavigate = (p) => { setCurrentTask(null); setPage(p); };
+            const refreshTasks = () => api.getTasks().then(setTasks);
+            const handleAdd = (t) => api.addTask(t).then(() => refreshTasks().then(() => setPage('incomplete')));
+            const handleUpdate = (t) => api.updateTask(currentTask.id, t).then(() => refreshTasks().then(() => setPage('incomplete')));
+            const handleToggle = (id, c) => api.updateTask(id, { completed: c }).then(refreshTasks);
+            const handleDelete = (id) => api.deleteTask(id).then(() => refreshTasks().then(() => setCurrentTask(null)));
+
+            if (!user) return <LoginPage onLogin={handleLogin} />;
+            if (loading) return <Spinner />;
+
+            const renderPage = () => {
+                switch (page) {
+                    case 'add': return <TaskForm onSubmit={handleAdd} onCancel={() => setPage('home')} />;
+                    case 'edit': return <TaskForm onSubmit={handleUpdate} onCancel={() => setPage('incomplete')} initialData={currentTask} />;
+                    case 'incomplete': return <TaskList title="Incomplete Tasks" tasks={tasks.filter(t => !t.completed)} onToggleComplete={handleToggle} onEdit={(t) => { setCurrentTask(t); setPage('edit'); }} onDelete={(t) => setCurrentTask(t)} />;
+                    case 'completed': return <TaskList title="Completed Tasks" tasks={tasks.filter(t => t.completed)} onToggleComplete={handleToggle} onEdit={(t) => { setCurrentTask(t); setPage('edit'); }} onDelete={(t) => setCurrentTask(t)} />;
+                    case 'settings': return <SettingsPage user={user} />;
+                    default: return <TaskList title="All Tasks" tasks={tasks} onToggleComplete={handleToggle} onEdit={(t) => { setCurrentTask(t); setPage('edit'); }} onDelete={(t) => setCurrentTask(t)} />;
+                }
+            };
+
+            return (
+                <Fragment>
+                    <Navbar user={user} onNavigate={handleNavigate} onLogout={handleLogout} />
+                    {renderPage()}
+                    <DeleteModal task={currentTask && currentTask.id && page !== 'edit' ? currentTask : null} onConfirm={handleDelete} onCancel={() => setCurrentTask(null)} />
+                </Fragment>
+            );
+        }
+
+        ReactDOM.render(<App />, document.getElementById('root'));
+    </script>
+</body>
+</html>

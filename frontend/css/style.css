@@ -1,0 +1,168 @@
+:root {
+    --primary-color: #4a90e2;
+    --secondary-color: #f5f7fa;
+    --text-color: #333;
+    --border-color: #ddd;
+    --danger-color: #d9534f;
+    --success-color: #5cb85c;
+    --light-text: #fff;
+    --font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --border-radius: 8px;
+}
+body {
+    font-family: var(--font-family);
+    margin: 0;
+    background-color: var(--secondary-color);
+    color: var(--text-color);
+    line-height: 1.6;
+}
+#root {
+    max-width: 800px;
+    margin: 2rem auto;
+    padding: 1rem;
+}
+
+.card {
+    background: #fff;
+    border-radius: var(--border-radius);
+    padding: 1.5rem;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    margin-bottom: 1rem;
+}
+.btn {
+    display: inline-block;
+    padding: 0.75rem 1.25rem;
+    border-radius: var(--border-radius);
+    border: none;
+    cursor: pointer;
+    font-size: 1rem;
+    text-decoration: none;
+    color: var(--light-text);
+    background-color: var(--primary-color);
+    transition: background-color 0.2s;
+}
+.btn:hover, .btn:focus { 
+    background-color: #357abd; 
+    outline: 2px solid #4a90e2;
+    outline-offset: 2px;
+}
+.btn-danger { background-color: var(--danger-color); }
+.btn-danger:hover { background-color: #c9302c; }
+.btn-secondary { background-color: #777; }
+.btn-secondary:hover { background-color: #666; }
+.form-group { margin-bottom: 1rem; }
+.form-group label {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-weight: bold;
+}
+.form-group input, .form-group textarea {
+    width: 100%;
+    padding: 0.75rem;
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius);
+    box-sizing: border-box;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+.form-group input:focus, .form-group textarea:focus {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 2px rgba(74, 144, 226, 0.2);
+    outline: none;
+}
+h1, h2, h3 { color: var(--primary-color); }
+
+
+.navbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #fff;
+    padding: 0.5rem 1.5rem;
+    border-radius: var(--border-radius);
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    margin-bottom: 2rem;
+}
+.navbar-brand { font-size: 1.5rem; font-weight: bold; color: var(--primary-color); }
+.navbar-links button {
+    background: none;
+    border: none;
+    color: var(--primary-color);
+    cursor: pointer;
+    padding: 0.5rem 1rem;
+    font-size: 1rem;
+    border-radius: var(--border-radius);
+    transition: background-color 0.2s, color 0.2s;
+}
+.navbar-links button:hover, .navbar-links button:focus { 
+    background-color: var(--secondary-color);
+    outline: none;
+}
+.task-list { list-style: none; padding: 0; }
+.task-item {
+    display: flex;
+    align-items: center;
+    padding: 1rem;
+    border-bottom: 1px solid var(--border-color);
+}
+.task-item:last-child { border-bottom: none; }
+.task-item.completed .task-details { text-decoration: line-through; color: #888; }
+.task-checkbox { margin-right: 1rem; transform: scale(1.2); }
+.task-details { flex-grow: 1; }
+.task-details h3 { margin: 0; font-size: 1.1rem; color: var(--text-color); }
+.task-details p { margin: 0.25rem 0 0; color: #666; }
+.task-actions button { margin-left: 0.5rem; }
+
+
+.login-container {
+    max-width: 400px;
+    margin: 4rem auto;
+    text-align: center;
+}
+.login-container .card {
+    padding: 2rem;
+}
+.login-container p {
+    color: #666;
+}
+
+
+.modal-overlay {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    animation: fadeIn 0.3s ease;
+}
+.modal-content {
+    background: white;
+    padding: 2rem;
+    border-radius: var(--border-radius);
+    text-align: center;
+    width: 90%;
+    max-width: 400px;
+}
+.modal-actions { margin-top: 1.5rem; }
+.modal-actions button { margin: 0 0.5rem; }
+
+.spinner-overlay {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(255, 255, 255, 0.8);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 10;
+}
+.spinner {
+    border: 4px solid rgba(0, 0, 0, 0.1);
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border-left-color: var(--primary-color);
+    animation: spin 1s ease infinite;
+}
+
+@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
